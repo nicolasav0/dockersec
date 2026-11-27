@@ -1,0 +1,62 @@
+package com.dockersec;
+
+import com.dockersec.parser.DockerfileLexer;
+import com.dockersec.parser.DockerfileParser;
+import org.antlr.v4.runtime.*;
+import org.antlr.v4.runtime.tree.ParseTree;
+
+import java.nio.file.Path;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        String filePath = args.length > 0 ? args[0] : "examples/vulnerable.Dockerfile";
+        System.out.println("=== ANALIZANDO: " + filePath + " ===\n");
+
+        // 1. FASE LÉXICA
+        CharStream input = CharStreams.fromPath(Path.of(filePath));
+        DockerfileLexer lexer = new DockerfileLexer(input);
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        tokens.fill();
+
+        System.out.println("--- 1. TABLA DE TOKENS ---");
+        System.out.printf("%-6s %-18s %-30s%n", "LÍNEA", "TIPO TOKEN", "LEXEMA");
+        System.out.println("-".repeat(56));
+        for (Token token : tokens.getTokens()) {
+            if (token.getType() != Token.EOF && token.getType() != DockerfileLexer.NEWLINE) {
+                String tokenName = DockerfileLexer.VOCABULARY.getSymbolicName(token.getType());
+                System.out.printf("%-6d %-18s %-30s%n",
+                        token.getLine(), tokenName, token.getText());
+            }
+        }
+
+        // 2. FASE SINTÁCTICA
+        DockerfileParser parser = new DockerfileParser(tokens);
+        ParseTree tree = parser.dockerfile();
+
+        System.out.println("\n--- 2. ÁRBOL SINTÁCTICO (PARSE TREE) ---");
+        if (parser.getNumberOfSyntaxErrors() > 0) {
+            System.err.println("Se encontraron " + parser.getNumberOfSyntaxErrors() + " errores sintácticos.");
+        } else {
+            System.out.println(prettyPrintTree(tree, parser, "", true));
+        }
+    }
+
+    private static String prettyPrintTree(ParseTree tree, Parser parser, String indent, boolean isLast) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(indent).append(isLast ? "└── " : "├── ");
+
+        if (tree instanceof RuleContext ruleContext) {
+            String ruleName = parser.getRuleNames()[ruleContext.getRuleIndex()];
+            sb.append(ruleName).append("\n");
+        } else {
+            String text = tree.getText().replace("\n", "\\n");
+            sb.append("'").append(text).append("'\n");
+        }
+
+        String childIndent = indent + (isLast ? "    " : "│   ");
+        for (int i = 0; i < tree.getChildCount(); i++) {
+            sb.append(prettyPrintTree(tree.getChild(i), parser, childIndent, i == tree.getChildCount() - 1));
+        }
+        return sb.toString();
+    }
+}
