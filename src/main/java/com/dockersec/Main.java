@@ -1,7 +1,10 @@
 package com.dockersec;
 
+import com.dockersec.ast.ASTBuilderVisitor;
+import com.dockersec.ast.DockerfileAST;
 import com.dockersec.parser.DockerfileLexer;
 import com.dockersec.parser.DockerfileParser;
+import com.dockersec.semantic.SemanticAnalyzer;
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.ParseTree;
 
@@ -36,8 +39,33 @@ public class Main {
         System.out.println("\n--- 2. ÁRBOL SINTÁCTICO (PARSE TREE) ---");
         if (parser.getNumberOfSyntaxErrors() > 0) {
             System.err.println("Se encontraron " + parser.getNumberOfSyntaxErrors() + " errores sintácticos.");
+            return;
+        }
+        System.out.println(prettyPrintTree(tree, parser, "", true));
+
+        // 3. CONSTRUCCIÓN DEL AST PROPIO
+        ASTBuilderVisitor astBuilder = new ASTBuilderVisitor();
+        DockerfileAST ast = astBuilder.build((DockerfileParser.DockerfileContext) tree);
+
+        System.out.println("--- 3. ÁRBOL DE SINTAXIS ABSTRACTA (AST) ---");
+        System.out.println(ast.prettyPrint());
+
+        // 4. FASE SEMÁNTICA (TABLA DE SÍMBOLOS + REGLAS + ENTROPÍA)
+        SemanticAnalyzer analyzer = new SemanticAnalyzer();
+        analyzer.analyze(ast);
+
+        System.out.println("--- 4. TABLAS DE SÍMBOLOS POR ETAPA ---");
+        for (var table : analyzer.getSymbolTables()) {
+            System.out.println(table.formatTable());
+        }
+
+        System.out.println("--- 5. DIAGNÓSTICO SEMÁNTICO Y DE SEGURIDAD ---");
+        if (analyzer.getDiagnostics().isEmpty()) {
+            System.out.println("¡Excelente! No se encontraron problemas.");
         } else {
-            System.out.println(prettyPrintTree(tree, parser, "", true));
+            for (var diag : analyzer.getDiagnostics()) {
+                System.out.println(diag);
+            }
         }
     }
 
