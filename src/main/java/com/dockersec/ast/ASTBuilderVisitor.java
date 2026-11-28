@@ -50,14 +50,18 @@ public class ASTBuilderVisitor extends DockerfileBaseVisitor<Object> {
 
     @Override
     public Object visitCopyInst(DockerfileParser.CopyInstContext ctx) {
-        List<String> args = ctx.ARG_TOKEN().stream().map(TerminalNode::getText).toList();
+        List<String> args = new ArrayList<>();
+        ctx.flag().forEach(flag -> args.add(flag.getText()));
+        ctx.ARG_TOKEN().forEach(arg -> args.add(arg.getText()));
         currentInstructions.add(new InstructionNode(Type.COPY, ctx.getStart().getLine(), args, Map.of()));
         return null;
     }
 
     @Override
     public Object visitAddInst(DockerfileParser.AddInstContext ctx) {
-        List<String> args = ctx.ARG_TOKEN().stream().map(TerminalNode::getText).toList();
+        List<String> args = new ArrayList<>();
+        ctx.flag().forEach(flag -> args.add(flag.getText()));
+        ctx.ARG_TOKEN().forEach(arg -> args.add(arg.getText()));
         currentInstructions.add(new InstructionNode(Type.ADD, ctx.getStart().getLine(), args, Map.of()));
         return null;
     }

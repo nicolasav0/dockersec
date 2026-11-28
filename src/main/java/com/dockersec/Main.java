@@ -67,6 +67,17 @@ public class Main {
                 System.out.println(diag);
             }
         }
+
+        // 6. EXTENSION: GENERACION DE DOCKERFILE HARDENED
+        com.dockersec.codegen.HardenedDockerfileGenerator generator =
+                new com.dockersec.codegen.HardenedDockerfileGenerator();
+        String hardenedContent = generator.generate(ast, analyzer.getSymbolTables());
+
+        Path outputPath = Path.of(filePath + ".hardened");
+        java.nio.file.Files.writeString(outputPath, hardenedContent);
+
+        System.out.println("\n--- 6. DOCKERFILE HARDENED GENERADO (" + outputPath + ") ---");
+        System.out.println(hardenedContent);
     }
 
     private static String prettyPrintTree(ParseTree tree, Parser parser, String indent, boolean isLast) {
