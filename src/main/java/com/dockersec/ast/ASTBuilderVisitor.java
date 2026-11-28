@@ -34,7 +34,8 @@ public class ASTBuilderVisitor extends DockerfileBaseVisitor<Object> {
         Map<String, String> meta = new LinkedHashMap<>();
         meta.put("image", ctx.imageSpec().ARG_TOKEN(0).getText());
         meta.put("tag", ctx.imageSpec().ARG_TOKEN().size() > 1 ? ctx.imageSpec().ARG_TOKEN(1).getText() : "");
-        meta.put("alias", ctx.ID() != null ? ctx.ID().getText() : "");
+        TerminalNode aliasToken = ctx.ARG_TOKEN();
+        meta.put("alias", aliasToken != null ? aliasToken.getText() : "");
 
         currentFrom = new InstructionNode(Type.FROM, line, List.of(), meta);
         return null;
@@ -95,8 +96,12 @@ public class ASTBuilderVisitor extends DockerfileBaseVisitor<Object> {
 
     @Override
     public Object visitUserInst(DockerfileParser.UserInstContext ctx) {
+        String user = ctx.ARG_TOKEN(0).getText();
+        if (ctx.COLON() != null) {
+            user += ":" + ctx.ARG_TOKEN(1).getText();
+        }
         currentInstructions.add(new InstructionNode(
-                Type.USER, ctx.getStart().getLine(), List.of(ctx.ARG_TOKEN().getText()), Map.of()));
+                Type.USER, ctx.getStart().getLine(), List.of(user), Map.of()));
         return null;
     }
 

@@ -128,7 +128,9 @@ public class SemanticAnalyzer {
         }
 
         // REGLA DS008: Contenedor final ejecutándose como root
-        if (isFinalStage && (table.getActiveUser().equals("root") || table.getActiveUser().equals("0"))) {
+        String activeUser = table.getActiveUser();
+        String primaryUser = activeUser.split(":", 2)[0];
+        if (isFinalStage && (primaryUser.equals("root") || primaryUser.equals("0"))) {
             int lastLine = stage.getInstructions().isEmpty()
                     ? from.getLine()
                     : stage.getInstructions().getLast().getLine();

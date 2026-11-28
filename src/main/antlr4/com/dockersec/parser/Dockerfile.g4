@@ -21,7 +21,7 @@ instruction
     ;
 
 fromInst
-    : FROM flag* imageSpec (AS ID)?
+    : FROM flag* imageSpec (AS ARG_TOKEN)?
     ;
 
 imageSpec
@@ -54,7 +54,7 @@ argInst
     ;
 
 userInst
-    : USER ARG_TOKEN
+    : USER ARG_TOKEN (COLON ARG_TOKEN)?
     ;
 
 exposeInst
@@ -82,7 +82,7 @@ jsonArray
     ;
 
 commandArgs
-    : (ARG_TOKEN | STRING | EQUALS | COLON | LBRACK | RBRACK | COMMA)+
+    : (ARG_TOKEN | STRING | EQUALS | COLON | LBRACK | RBRACK | COMMA | FLAG)+
     ;
 
 // ================= REGLAS LÉXICAS (LEXER) =================
@@ -111,8 +111,6 @@ COMMA      : ',' ;
 STRING     : '"' ( '\\' . | ~["\\\r\n] )* '"'
            | '\'' ( '\\' . | ~['\\\r\n] )* '\''
            ;
-
-ID         : [a-zA-Z_][a-zA-Z0-9_-]* ;
 
 ARG_TOKEN  : ~[ \t\r\n=:"'[\],\\]+ ;
 
